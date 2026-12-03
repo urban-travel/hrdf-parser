@@ -471,12 +471,28 @@ impl DataStorage {
 
     pub fn export_to_csv_time_graph(&self, wf: &mut Writer<File>, filter_administration: Option<String>, start_date: Option<&NaiveDate>, duration: Option<&Duration>) {
         wf.serialize(("start_node", "destination_node", "active_time (in minutes)", "cost (in minutes)", "tag")).expect("Something went wrong serializing data");
+        let concerned_bit_field = match start_date{
+            Some(date) => self.bit_fields_by_day.get(date),
+            None => None,
+        };
+        let valid_journeys: FxHashSet<&i32> = self.journeys_by_stop_id_and_bit_field_id.iter().filter_map(
+            |((_, bit_field_id), journey_id)|
+                if concerned_bit_field.is_some() && concerned_bit_field.unwrap().contains(bit_field_id) {
+                    Some(journey_id)
+                } else {
+                    None
+                }
+        ).flatten().collect();
+
         self.journeys.data.iter().for_each(
             |(_, journeys)| {
                 if let Some(metadata) = journeys.metadata().get(&JourneyMetadataType::Line) {
                     let metadata = metadata[0].clone();
                     let tag = String::from(journeys.administration()) + "#" + metadata.extra_field_1.or(Some(String::from(""))).unwrap().trim();
                     if let Some(filter_administration) = filter_administration.clone() && filter_administration != String::from(journeys.administration()){
+                        return
+                    }
+                    if valid_journeys.len() > 0 && !valid_journeys.contains(&journeys.id()) {
                         return
                     }
                     journeys.route().iter().fold((&None, 0),
