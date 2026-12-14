@@ -104,4 +104,18 @@ mod tests {
     async fn parsing_from_year_2026() {
         let _hrdf = Hrdf::try_from_year(2026, false, None).await.unwrap();
     }
+
+    #[test(tokio::test)]
+    #[ignore]
+    async fn parsing_2027() {
+        let _hrdf = Hrdf::try_from_date(NaiveDate::from_ymd_opt(2027, 1, 1).unwrap(), true, None)
+            .await
+            .unwrap();
+    }
+
+    #[test(tokio::test)]
+    #[ignore]
+    async fn parsing_from_year_2027() {
+        let _hrdf = Hrdf::try_from_year(2027, false, None).await.unwrap();
+    }
 }
