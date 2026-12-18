@@ -1534,6 +1534,12 @@ pub enum Version {
 }
 
 impl Version {
+    fn timetable_2027() -> NaiveDateRange {
+        NaiveDateRange::new(
+            NaiveDate::from_ymd_opt(2026, 12, 13).unwrap(),
+            NaiveDate::from_ymd_opt(2027, 12, 11).unwrap(),
+        )
+    }
     fn timetable_2026() -> NaiveDateRange {
         NaiveDateRange::new(
             NaiveDate::from_ymd_opt(2025, 12, 14).unwrap(),
@@ -1577,7 +1583,11 @@ impl Version {
     //     )
     // }
     pub(crate) fn try_url(date: NaiveDate) -> HResult<String> {
-        if Self::timetable_2026().contains(&date) {
+        if Self::timetable_2027().contains(&date) {
+            Ok(String::from(
+                "https://data.opentransportdata.swiss/en/dataset/timetable-54-2027-hrdf/permalink",
+            ))
+        } else if Self::timetable_2026().contains(&date) {
             Ok(String::from(
                 "https://data.opentransportdata.swiss/en/dataset/timetable-54-2026-hrdf/permalink",
             ))
@@ -1616,7 +1626,8 @@ impl TryFrom<NaiveDate> for Version {
 
     // Required method
     fn try_from(date: NaiveDate) -> Result<Self, Self::Error> {
-        if Self::timetable_2026().contains(&date)
+        if Self::timetable_2027().contains(&date)
+            || Self::timetable_2026().contains(&date)
             || Self::timetable_2025().contains(&date)
             || Self::timetable_2024().contains(&date)
         {
@@ -1994,6 +2005,16 @@ mod tests {
 
     #[test]
     fn version_resolution_matches_date_ranges() {
+        let in_2027 = NaiveDate::from_ymd_opt(2027, 6, 1).unwrap();
+        assert_eq!(
+            Version::try_from(in_2027).unwrap(),
+            Version::V_5_40_41_2_0_7
+        );
+        let url = Version::try_url(in_2027).unwrap();
+        assert!(url.contains(
+            "https://data.opentransportdata.swiss/en/dataset/timetable-54-2027-hrdf/permalink"
+        ));
+
         let in_2026 = NaiveDate::from_ymd_opt(2026, 6, 1).unwrap();
         assert_eq!(
             Version::try_from(in_2026).unwrap(),
